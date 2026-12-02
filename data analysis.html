@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>数据分析与可视化刷题</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; padding:0; background:#f5f7fa; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#1a1a1a; }
+  .container { background:#fff; min-height:100vh; padding:14px 12px 50px; }
+  h1 { text-align:center; color:#0a1929; font-size:20px; margin:6px 0; }
+  .subtitle { text-align:center; color:#666; font-size:13px; margin-bottom:12px; }
+  .progress { text-align:center; background:#eef2f7; color:#0a1929; font-weight:600; font-size:14px; padding:8px; border-radius:20px; margin-bottom:12px; }
+  .question h3 { font-size:16.5px; line-height:1.5; color:#0a1929; margin:0 0 10px; }
+  .options label { display:block; padding:15px 12px; margin:9px 0; background:#f7f8fa; border:1.5px solid #e5e8ed; border-radius:12px; font-size:15.5px; }
+  .options label.correct { background:#e8f8f0; border-color:#27ae60; color:#1e8449; }
+  .options label.wrong { background:#fdedec; border-color:#e74c3c; color:#c0392b; }
+  .explanation { display:none; margin-top:10px; padding:12px; background:#f4f6f8; border-left:4px solid #0a1929; border-radius:8px; font-size:14px; }
+  .explanation.show { display:block; }
+  .nav-buttons { display:flex; gap:10px; margin-top:16px; }
+  button { flex:1; background:#0a1929; color:#fff; border:none; padding:14px; border-radius:12px; font-size:16px; font-weight:600; }
+  button:disabled { background:#c5cdd6; }
+  .result { text-align:center; font-size:22px; color:#0a1929; font-weight:bold; margin:12px 0; }
+  .wrong-list { margin:16px 0; }
+  .wrong-item { padding:10px 0; border-bottom:1px solid #eee; font-size:14.5px; }
+  .btn-group { display:flex; gap:10px; margin-top:16px; }
+  .correct-text { color:#27ae60; font-weight:bold; }
+  .wrong-text { color:#e74c3c; font-weight:bold; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>数据分析与可视化刷题</h1>
+  <div class="subtitle" id="mode-text">NumPy / Pandas / Matplotlib</div>
+  <div class="progress" id="progress">第 1 / 62 题</div>
+  <div id="quiz-area"></div>
+  <div class="nav-buttons" id="nav">
+    <button id="prevBtn" onclick="prevQuestion()">上一题</button>
+    <button id="nextBtn" onclick="nextQuestion()">下一题</button>
+  </div>
+  <div id="submit-area" style="margin-top:14px;display:none;">
+    <button onclick="submitQuiz()" style="width:100%">提交并查看成绩</button>
+  </div>
+  <div id="result-area" style="display:none;"></div>
+</div>
+<script>
+const allQuestions = [
+  {
+    "q": "在NumPy中，用于创建等差一维数组的函数是：",
+    "options": [
+      "np.linspace()",
+      "np.logspace()",
+      "np.arange()",
+      "np.diag()"
+    ],
+    "a": 2,
+    "exp": "np.arange() 用于创建等差数列。"
+  },
+  {
+    "q": "以下哪个函数可以创建指定形状的全0数组？",
+    "options": [
+      "np.ones()",
+      "np.zeros()",
+      "np.eye()",
+      "np.empty()"
+    ],
+    "a": 1,
+    "exp": "np.zeros() 创建全0数组。"
+  },
+  {
+    "q": "NumPy中用于获取数组维度的属性是：",
+    "options": [
+      "shape",
+      "size",
+      "ndim",
+      "dtype"
+    ],
+    "a": 2,
+    "exp": "ndim 返回维度数。"
+  },
+  {
+    "q": "以下哪个函数可以创建单位矩阵？",
+    "options": [
+      "np.ones()",
+      "np.zeros()",
+      "np.eye()",
+      "np.identity()"
+    ],
+    "a": 2,
+    "exp": "np.eye() 创建单位矩阵。"
+  },
+  {
+    "q": "使用np.random.randint(1, 10, size=(3,3))生成的数组中，元素的范围是：",
+    "options": [
+      "[0,9]",
+      "[1,9]",
+      "[1,10]",
+      "[0,10]"
+    ],
+    "a": 1,
+    "exp": "randint 左闭右开，范围是 [1,10)。"
+  },
+  {
+    "q": "在NumPy中，用于数组重塑的函数是：",
+    "options": [
+      "reshape()",
+      "resize()",
+      "shape()",
+      "reform()"
+    ],
+    "a": 0,
+    "exp": "reshape() 用于重塑数组形状。"
+  },
+  {
+    "q": "以下哪个函数可以实现数组的纵向合并？",
+    "options": [
+      "hstack()",
+      "vstack()",
+      "concatenate()",
+      "append()"
+    ],
+    "a": 1,
+    "exp": "vstack() 实现纵向合并。"
+  },
+  {
+    "q": "NumPy中用于数组转置的属性是：",
+    "options": [
+      "T",
+      "transpose",
+      "swapaxes",
+      "rollaxis"
+    ],
+    "a": 0,
+    "exp": ".T 属性用于转置。"
+  },
+  {
+    "q": "以下代码的输出结果是：arr = np.arange(6).reshape(2,3); print(arr.size)",
+    "options": [
+      "(2,3)",
+      "6",
+      "2",
+      "3"
+    ],
+    "a": 1,
+    "exp": "size 返回元素总数。"
+  },
+  {
+    "q": "在NumPy中，用于计算数组元素总和的方法是：",
+    "options": [
+      "sum()",
+      "total()",
+      "add()",
+      "cumsum()"
+    ],
+    "a": 0,
+    "exp": "sum() 计算总和。"
+  },
+  {
+    "q": "以下哪个函数可以生成[0,1)之间的均匀分布随机数？",
+    "options": [
+      "np.random.rand()",
+      "np.random.randn()",
+      "np.random.randint()",
+      "np.random.random()"
+    ],
+    "a": 3,
+    "exp": "np.random.random() 生成 [0,1) 均匀分布。"
+  },
+  {
+    "q": "数组arr = np.array([1,2,3,4,5])，执行arr[1:4]的结果是：",
+    "options": [
+      "[1,2,3]",
+      "[2,3,4]",
+      "[1,2,3,4]",
+      "[2,3,4,5]"
+    ],
+    "a": 1,
+    "exp": "切片左闭右开，取索引1到3。"
+  },
+  {
+    "q": "在NumPy中，用于查找数组中唯一值的函数是：",
+    "options": [
+      "unique()",
+      "distinct()",
+      "only()",
+      "sole()"
+    ],
+    "a": 0,
+    "exp": "np.unique() 去重。"
+  },
+  {
+    "q": "以下哪个函数可以实现数组的条件选择？",
+    "options": [
+      "np.select()",
+      "np.where()",
+      "np.choose()",
+      "np.pick()"
+    ],
+    "a": 1,
+    "exp": "np.where() 用于条件选择。"
+  },
+  {
+    "q": "数组arr = np.array([[1,2],[3,4]])，执行arr.flatten()的结果是：",
+    "options": [
+      "[[1,2,3,4]]",
+      "[1,2,3,4]",
+      "[[1,3],[2,4]]",
+      "[1,3,2,4]"
+    ],
+    "a": 1,
+    "exp": "flatten() 返回一维数组。"
+  },
+  {
+    "q": "在NumPy中，用于计算数组标准差的函数是：",
+    "options": [
+      "std()",
+      "var()",
+      "mean()",
+      "median()"
+    ],
+    "a": 0,
+    "exp": "std() 计算标准差。"
+  },
+  {
+    "q": "以下代码创建的是什么样的数组？np.linspace(0, 1, 5)",
+    "options": [
+      "[0, 0.2, 0.4, 0.6, 0.8]",
+      "[0, 0.25, 0.5, 0.75, 1]",
+      "[0, 1, 2, 3, 4]",
+      "[0.2, 0.4, 0.6, 0.8, 1.0]"
+    ],
+    "a": 1,
+    "exp": "linspace 包含终点，均匀分成5个数。"
+  },
+  {
+    "q": "在NumPy中，用于对数组进行排序的函数是：",
+    "options": [
+      "sort()",
+      "order()",
+      "arrange()",
+      "sequence()"
+    ],
+    "a": 0,
+    "exp": "sort() 用于排序。"
+  },
+  {
+    "q": "数组arr = np.array([1,2,3,4,5])，执行arr[::-1]的结果是：",
+    "options": [
+      "[1,2,3,4,5]",
+      "[5,4,3,2,1]",
+      "[2,3,4,5]",
+      "[1,2,3,4]"
+    ],
+    "a": 1,
+    "exp": "[::-1] 实现反转。"
+  },
+  {
+    "q": "在NumPy中，用于保存数组到二进制文件的函数是：",
+    "options": [
+      "np.save()",
+      "np.savez()",
+      "np.savetxt()",
+      "np.store()"
+    ],
+    "a": 0,
+    "exp": "np.save() 保存为 .npy 文件。"
+  },
+  {
+    "q": "以下哪个函数可以创建对角矩阵？",
+    "options": [
+      "np.diag()",
+      "np.diagonal()",
+      "np.triu()",
+      "np.tril()"
+    ],
+    "a": 0,
+    "exp": "np.diag() 创建对角矩阵。"
+  },
+  {
+    "q": "数组arr = np.array([1,2,3,4,5])，执行arr[arr > 3]的结果是：",
+    "options": [
+      "[True, True, True, False, False]",
+      "[4,5]",
+      "[1,2,3]",
+      "[False, False, False, True, True]"
+    ],
+    "a": 1,
+    "exp": "布尔索引返回满足条件的元素。"
+  },
+  {
+    "q": "在NumPy中，用于计算数组累积和的函数是：",
+    "options": [
+      "cumsum()",
+      "sum()",
+      "add()",
+      "accumulate()"
+    ],
+    "a": 0,
+    "exp": "cumsum() 计算累积和。"
+  },
+  {
+    "q": "以下哪个参数在reshape函数中表示自动推断该维度大小？",
+    "options": [
+      "-1",
+      "0",
+      "None",
+      "auto"
+    ],
+    "a": 0,
+    "exp": "-1 表示自动推断。"
+  },
+  {
+    "q": "数组arr = np.array([[1,2,3],[4,5,6]])，执行arr.shape的结果是：",
+    "options": [
+      "6",
+      "(2,3)",
+      "(3,2)",
+      "[1,2,3,4,5,6]"
+    ],
+    "a": 1,
+    "exp": "shape 返回 (行, 列)。"
+  },
+  {
+    "q": "在NumPy中，用于生成正态分布随机数的函数是：",
+    "options": [
+      "np.random.normal()",
+      "np.random.randn()",
+      "np.random.random()",
+      "np.random.uniform()"
+    ],
+    "a": 1,
+    "exp": "np.random.randn() 生成标准正态分布。"
+  },
+  {
+    "q": "以下哪个函数可以重复数组元素？",
+    "options": [
+      "repeat()",
+      "tile()",
+      "copy()",
+      "duplicate()"
+    ],
+    "a": 0,
+    "exp": "repeat() 用于重复元素。"
+  },
+  {
+    "q": "数组arr = np.array([1,2,3,4,5])，执行arr + 2的结果是：",
+    "options": [
+      "[3,4,5,6,7]",
+      "[1,2,3,4,5,2]",
+      "[1,2,3,4,5]",
+      "报错"
+    ],
+    "a": 0,
+    "exp": "数组与标量运算会广播。"
+  },
+  {
+    "q": "在NumPy中，用于计算数组元素乘积的函数是：",
+    "options": [
+      "prod()",
+      "product()",
+      "multiply()",
+      "times()"
+    ],
+    "a": 0,
+    "exp": "prod() 计算乘积。"
+  },
+  {
+    "q": "以下哪个函数可以从文本文件加载数组？",
+    "options": [
+      "np.loadtxt()",
+      "np.readtxt()",
+      "np.importtxt()",
+      "np.gettxt()"
+    ],
+    "a": 0,
+    "exp": "np.loadtxt() 从文本加载。"
+  },
+  {
+    "q": "以下代码执行后，df2的结果是：df1和df2用pd.concat(..., ignore_index=True)",
+    "options": [
+      "保持原索引0,1,0,1",
+      "索引变为0,1,2,3",
+      "报错",
+      "只有前两行数据"
+    ],
+    "a": 1,
+    "exp": "ignore_index=True 会重置索引。"
+  },
+  {
+    "q": "以下代码的输出结果是：result = df[(df['A'] > 2) & (df['B'] < 45)]; print(len(result))",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "a": 1,
+    "exp": "满足条件的有2行。"
+  },
+  {
+    "q": "以下groupby操作的结果中，'B'列的平均值是多少？",
+    "options": [
+      "A:2, B:3",
+      "A:3, B:3",
+      "A:3, B:4",
+      "A:2, B:4"
+    ],
+    "a": 1,
+    "exp": "A组均值3，B组均值3。"
+  },
+  {
+    "q": "以下pivot_table操作的结果中，'value'列的和是多少？",
+    "options": [
+      "foo-one:1, foo-two:2, bar-one:3, bar-two:4",
+      "foo:3, bar:7",
+      "one:4, two:6",
+      "总合为10"
+    ],
+    "a": 0,
+    "exp": "按A和B分组求和。"
+  },
+  {
+    "q": "以下merge操作的结果行数是多少？（outer连接）",
+    "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "a": 2,
+    "exp": "外连接包含K0,K1,K2,K3共4行。"
+  },
+  {
+    "q": "以下代码执行后，df中'C'列的值是：df['C'] = df.apply(lambda row: row['A'] * row['B'], axis=1)",
+    "options": [
+      "[4, 10, 18]",
+      "[5, 7, 9]",
+      "报错",
+      "[1, 2, 3]"
+    ],
+    "a": 0,
+    "exp": "按行计算A*B。"
+  },
+  {
+    "q": "以下代码中，fillna操作的结果是：",
+    "options": [
+      "A列：[1,0,3], B列：[4,5,4.5]",
+      "A列：[1,2,3], B列：[4,5,4.5]",
+      "A列：[1,0,3], B列：[4,5,5]",
+      "报错"
+    ],
+    "a": 0,
+    "exp": "A用0填充，B用均值填充。"
+  },
+  {
+    "q": "以下resample操作的结果是：df.resample('2D').sum()",
+    "options": [
+      "每天的值",
+      "每两天的和：[3, 7, 11]",
+      "每两天的平均值",
+      "报错"
+    ],
+    "a": 1,
+    "exp": "每2天求和。"
+  },
+  {
+    "q": "以下cut操作将数据分为几个区间？bins = [0, 30, 40, 100]",
+    "options": [
+      "2个",
+      "3个",
+      "4个",
+      "7个"
+    ],
+    "a": 1,
+    "exp": "3个区间。"
+  },
+  {
+    "q": "以下query操作的结果行数是：df.query('age > 28 and salary < 75000')",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "a": 1,
+    "exp": "Bob和Charlie满足条件。"
+  },
+  {
+    "q": "在Matplotlib中，用于创建新图形窗口的函数是：",
+    "options": [
+      "plt.figure()",
+      "plt.plot()",
+      "plt.show()",
+      "plt.subplot()"
+    ],
+    "a": 0,
+    "exp": "plt.figure() 创建新图形。"
+  },
+  {
+    "q": "以下哪个函数用于绘制折线图？",
+    "options": [
+      "plt.bar()",
+      "plt.scatter()",
+      "plt.plot()",
+      "plt.pie()"
+    ],
+    "a": 2,
+    "exp": "plt.plot() 绘制折线图。"
+  },
+  {
+    "q": "在Matplotlib中，设置图表标题的函数是：",
+    "options": [
+      "plt.title()",
+      "plt.xlabel()",
+      "plt.legend()",
+      "plt.grid()"
+    ],
+    "a": 0,
+    "exp": "plt.title() 设置标题。"
+  },
+  {
+    "q": "以下哪个参数用于设置线条颜色？",
+    "options": [
+      "color",
+      "linestyle",
+      "linewidth",
+      "marker"
+    ],
+    "a": 0,
+    "exp": "color 参数设置颜色。"
+  },
+  {
+    "q": "在Matplotlib中，用于显示图表的函数是：",
+    "options": [
+      "plt.display()",
+      "plt.show()",
+      "plt.render()",
+      "plt.view()"
+    ],
+    "a": 1,
+    "exp": "plt.show() 显示图表。"
+  },
+  {
+    "q": "设置x轴标签的函数是：",
+    "options": [
+      "plt.xlabel()",
+      "plt.title()",
+      "plt.xlim()",
+      "plt.xticks()"
+    ],
+    "a": 0,
+    "exp": "plt.xlabel() 设置x轴标签。"
+  },
+  {
+    "q": "以下哪个函数用于创建子图？",
+    "options": [
+      "plt.subplot()",
+      "plt.subplots()",
+      "都可以",
+      "都不可以"
+    ],
+    "a": 2,
+    "exp": "subplot 和 subplots 都可以。"
+  },
+  {
+    "q": "在Matplotlib中，用于绘制散点图的函数是：",
+    "options": [
+      "plt.scatter()",
+      "plt.plot()",
+      "plt.point()",
+      "plt.dot()"
+    ],
+    "a": 0,
+    "exp": "plt.scatter() 绘制散点图。"
+  },
+  {
+    "q": "设置坐标轴范围的函数是：",
+    "options": [
+      "plt.axis()",
+      "plt.xlim()和plt.ylim()",
+      "都可以",
+      "都不可以"
+    ],
+    "a": 2,
+    "exp": "axis、xlim、ylim 都可以。"
+  },
+  {
+    "q": "以下哪个函数用于添加图例？",
+    "options": [
+      "plt.legend()",
+      "plt.label()",
+      "plt.key()",
+      "plt.caption()"
+    ],
+    "a": 0,
+    "exp": "plt.legend() 添加图例。"
+  },
+  {
+    "q": "以下代码的输出结果是：plt.plot([1, 2, 3], [1, 4, 9]); plt.title('Test Plot'); plt.show()",
+    "options": [
+      "散点图",
+      "折线图",
+      "柱状图",
+      "饼图"
+    ],
+    "a": 1,
+    "exp": "plot 默认绘制折线图。"
+  },
+  {
+    "q": "以下代码中，线条的颜色和样式是：plt.plot(x, y, 'r--')",
+    "options": [
+      "红色实线",
+      "红色虚线",
+      "蓝色实线",
+      "蓝色虚线"
+    ],
+    "a": 1,
+    "exp": "'r--' 表示红色虚线。"
+  },
+  {
+    "q": "以下代码创建的子图布局是：plt.subplot(2, 2, 1)",
+    "options": [
+      "2行2列的第1个子图",
+      "2行1列的第2个子图",
+      "1行2列的第2个子图",
+      "2行2列的第2个子图"
+    ],
+    "a": 0,
+    "exp": "2行2列的第1个。"
+  },
+  {
+    "q": "以下代码中，plt.bar()函数的参数含义是：plt.bar(..., color=['r', 'g', 'b'])",
+    "options": [
+      "设置条形颜色",
+      "设置边框颜色",
+      "设置标签颜色",
+      "设置背景颜色"
+    ],
+    "a": 0,
+    "exp": "color 设置条形颜色。"
+  },
+  {
+    "q": "以下代码的输出图形是：plt.pie([30, 40, 20, 10], labels=['A', 'B', 'C', 'D'])",
+    "options": [
+      "折线图",
+      "柱状图",
+      "饼图",
+      "散点图"
+    ],
+    "a": 2,
+    "exp": "pie 绘制饼图。"
+  },
+  {
+    "q": "以下代码中，plt.hist()函数的作用是：plt.hist(data, bins=10, alpha=0.5)",
+    "options": [
+      "绘制直方图",
+      "绘制密度图",
+      "绘制箱线图",
+      "绘制散点图"
+    ],
+    "a": 0,
+    "exp": "hist 绘制直方图。"
+  },
+  {
+    "q": "以下代码中，plt.text()函数的作用是：plt.text(2, 3, 'Important Point')",
+    "options": [
+      "在坐标(2,3)处添加文本",
+      "设置标题",
+      "添加图例",
+      "设置坐标轴标签"
+    ],
+    "a": 0,
+    "exp": "text 在指定坐标添加文本。"
+  },
+  {
+    "q": "以下代码中，plt.grid(True)的作用是：",
+    "options": [
+      "显示网格线",
+      "显示边框",
+      "显示坐标轴",
+      "显示图例"
+    ],
+    "a": 0,
+    "exp": "grid(True) 显示网格。"
+  },
+  {
+    "q": "以下代码中，plt.savefig()函数的参数dpi=300表示：",
+    "options": [
+      "图像分辨率为300 DPI",
+      "图像宽度为300像素",
+      "图像高度为300像素",
+      "图像质量为300%"
+    ],
+    "a": 0,
+    "exp": "dpi 控制分辨率。"
+  },
+  {
+    "q": "以下代码中，plt.rcParams的作用是：plt.rcParams['font.family'] = 'SimHei'",
+    "options": [
+      "设置字体",
+      "设置颜色",
+      "设置线条样式",
+      "设置图像大小"
+    ],
+    "a": 0,
+    "exp": "rcParams 设置全局参数，这里是字体。"
+  },
+  {
+    "q": "在子图布局中，plt.tight_layout()的作用是：",
+    "options": [
+      "自动调整子图间距",
+      "固定子图位置",
+      "设置子图边框",
+      "对齐子图坐标轴"
+    ],
+    "a": 0,
+    "exp": "tight_layout 自动调整间距。"
+  },
+  {
+    "q": "以下哪个参数可以设置图像的透明度？",
+    "options": [
+      "alpha",
+      "transparency",
+      "opacity",
+      "clear"
+    ],
+    "a": 0,
+    "exp": "alpha 设置透明度。"
+  }
+];
+let currentQuestions = allQuestions;
+let current = 0;
+let answers = [];
+let answered = [];
+let wrongIndexes = [];
+
+function resetState(qs) {
+  currentQuestions = qs;
+  current = 0;
+  answers = new Array(qs.length).fill(-1);
+  answered = new Array(qs.length).fill(false);
+  document.getElementById("mode-text").innerText = qs === allQuestions ? "NumPy / Pandas / Matplotlib" : "错题专项训练";
+  document.getElementById("result-area").style.display = "none";
+  document.getElementById("quiz-area").style.display = "block";
+  document.getElementById("nav").style.display = "flex";
+  document.getElementById("submit-area").style.display = "none";
+  document.getElementById("progress").style.display = "block";
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = currentQuestions[current];
+  document.getElementById("progress").innerText = "第 " + (current+1) + " / " + currentQuestions.length + " 题";
+  let html = '<div class="question"><h3>' + (current+1) + '. ' + q.q + '</h3><div class="options">';
+  q.options.forEach((opt, i) => {
+    html += '<label id="opt'+i+'" onclick="selectAnswer('+i+')">'+opt+'</label>';
+  });
+  html += '</div><div class="explanation" id="exp">解析：'+q.exp+'</div></div>';
+  document.getElementById("quiz-area").innerHTML = html;
+  if (answered[current]) {
+    highlightAnswer(answers[current]);
+    document.getElementById("exp").classList.add("show");
+  }
+  document.getElementById("prevBtn").disabled = current === 0;
+  document.getElementById("nextBtn").style.display = current === currentQuestions.length-1 ? "none" : "block";
+  document.getElementById("submit-area").style.display = current === currentQuestions.length-1 ? "block" : "none";
+}
+
+function selectAnswer(idx) {
+  if (answered[current]) return;
+  answers[current] = idx;
+  answered[current] = true;
+  highlightAnswer(idx);
+  document.getElementById("exp").classList.add("show");
+  if (idx === currentQuestions[current].a && current < currentQuestions.length-1) {
+    setTimeout(() => { current++; showQuestion(); }, 700);
+  }
+}
+
+function highlightAnswer(selected) {
+  const correct = currentQuestions[current].a;
+  for (let i = 0; i < currentQuestions[current].options.length; i++) {
+    const el = document.getElementById("opt"+i);
+    el.onclick = null;
+    if (i === correct) el.classList.add("correct");
+    else if (i === selected) el.classList.add("wrong");
+  }
+}
+
+function nextQuestion() { if (current < currentQuestions.length-1) { current++; showQuestion(); } }
+function prevQuestion() { if (current > 0) { current--; showQuestion(); } }
+
+function submitQuiz() {
+  let score = 0;
+  wrongIndexes = [];
+  let review = "";
+  currentQuestions.forEach((q, i) => {
+    const ok = answers[i] === q.a;
+    if (ok) score++;
+    else wrongIndexes.push(i);
+    const user = answers[i] >= 0 ? q.options[answers[i]] : "未答";
+    const mark = ok ? '<span class="correct-text">✓</span>' : '<span class="wrong-text">✗</span>';
+    review += '<div class="wrong-item"><b>'+(i+1)+'. '+q.q+'</b><br>你的答案：'+user+' '+mark+'<br>正确答案：'+q.options[q.a]+'<div class="explanation show" style="margin-top:6px">解析：'+q.exp+'</div></div>';
+  });
+
+  let btns = '<div class="btn-group">';
+  btns += '<button onclick="resetState(allQuestions)">重新刷全部</button>';
+  if (wrongIndexes.length > 0) {
+    btns += '<button onclick="startWrong()">只刷错题（'+wrongIndexes.length+'题）</button>';
+  }
+  btns += '</div>';
+
+  document.getElementById("result-area").innerHTML = 
+    '<div class="result">得分：'+score+' / '+currentQuestions.length+'</div>' +
+    '<div style="text-align:center;color:#666;margin-bottom:8px">错题 '+wrongIndexes.length+' 道</div>' +
+    '<div class="wrong-list">'+review+'</div>' + btns;
+
+  document.getElementById("result-area").style.display = "block";
+  document.getElementById("quiz-area").style.display = "none";
+  document.getElementById("nav").style.display = "none";
+  document.getElementById("submit-area").style.display = "none";
+  document.getElementById("progress").style.display = "none";
+}
+
+function startWrong() {
+  if (wrongIndexes.length === 0) return;
+  const wrongQs = wrongIndexes.map(i => currentQuestions[i]);
+  resetState(wrongQs);
+}
+
+resetState(allQuestions);
+</script>
+</body>
+</html>
