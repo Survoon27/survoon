@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Python数据分析 第3-5章 刷题测试</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    background-color: #f5f7fa;
+    color: #1a1a1a;
+    margin: 0;
+    padding: 12px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 20px 16px 28px;
+    box-shadow: 0 4px 20px rgba(10, 25, 41, 0.08);
+  }
+  h1 { text-align: center; color: #0a1929; font-size: 22px; margin: 8px 0 4px; }
+  .subtitle { text-align: center; color: #5a6a7a; font-size: 14px; margin-bottom: 18px; }
+  .progress {
+    text-align: center; margin-bottom: 16px; color: #0a1929; font-size: 15px; font-weight: 600;
+    background: #e8eef5; padding: 8px 12px; border-radius: 20px;
+  }
+  .question { background-color: #ffffff; padding: 4px 0 8px; margin-bottom: 12px; }
+  .question h3 { margin: 0 0 14px 0; color: #0a1929; font-size: 17px; font-weight: 600; line-height: 1.45; }
+  .options label {
+    display: block; padding: 14px 16px; margin: 10px 0; background-color: #f8f9fb;
+    border: 2px solid #e1e6ed; border-radius: 12px; cursor: pointer; transition: all 0.2s; font-size: 15.5px;
+  }
+  .options label:active { transform: scale(0.98); }
+  .options label.correct { background-color: #e6f7ef; border-color: #2ecc71; color: #1e7e34; }
+  .options label.wrong { background-color: #fdecea; border-color: #e74c3c; color: #c0392b; }
+  .explanation {
+    margin-top: 14px; padding: 12px 14px; background-color: #f0f4f8;
+    border-left: 4px solid #0a1929; border-radius: 8px; font-size: 14.5px; color: #2c3e50; display: none;
+  }
+  .explanation.show { display: block; }
+  .nav-buttons { display: flex; justify-content: space-between; margin-top: 20px; gap: 12px; }
+  button {
+    flex: 1; background-color: #0a1929; color: #ffffff; border: none; padding: 14px 10px;
+    border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+  button:disabled { background-color: #b0b8c1; cursor: not-allowed; }
+  button:active:not(:disabled) { opacity: 0.85; }
+  .result { text-align: center; font-size: 26px; color: #0a1929; margin: 20px 0; font-weight: bold; }
+  .correct-text { color: #2ecc71; font-weight: bold; }
+  .wrong-text { color: #e74c3c; font-weight: bold; }
+  .start-screen { text-align: center; padding: 30px 10px; }
+  .start-screen button { margin: 10px; max-width: 260px; }
+  .mode-badge { display: inline-block; background: #e8eef5; color: #0a1929; padding: 4px 12px; border-radius: 12px; font-size: 13px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Python数据分析与可视化</h1>
+  <div class="subtitle">第3～5章 知识点刷题测试</div>
+  <div id="app"></div>
+</div>
+
+<script>
+const originalQuestions = [
+  {q: "NumPy中创建数组最常用的函数是？", options: ["np.array()", "np.list()", "np.create()", "np.make()"], a: 0, exp: "np.array() 是创建 ndarray 的标准函数。"},
+  {q: "ndarray 的含义是？", options: ["N维数组", "新数据数组", "数值数组", "空数组"], a: 0, exp: "N-dimensional array。"},
+  {q: "np.arange(0, 5) 的结果不包含哪个数？", options: ["0", "5", "4", "1"], a: 1, exp: "arange 不包含 stop。"},
+  {q: "np.linspace(0, 10, 5) 生成几个元素？", options: ["4", "5", "6", "10"], a: 1, exp: "num 参数指定数量。"},
+  {q: "创建全0数组的函数是？", options: ["np.zeros()", "np.ones()", "np.empty()", "np.full()"], a: 0, exp: "zeros 创建全0。"},
+  {q: "数组的 shape 属性表示？", options: ["各维度大小", "元素总数", "数据类型", "内存大小"], a: 0, exp: "返回元组形式的形状。"},
+  {q: "切片操作默认返回的是？", options: ["视图（view）", "副本（copy）", "列表", "新数组"], a: 0, exp: "修改视图会影响原数组。"},
+  {q: "想得到独立副本应使用？", options: [".copy()", ".view()", ".reshape()", ".ravel()"], a: 0, exp: "copy() 方法。"},
+  {q: "np.where(cond, x, y) 的作用是？", options: ["条件选择", "排序", "去重", "求和"], a: 0, exp: "满足条件取x，否则取y。"},
+  {q: "hstack 实现的是？", options: ["横向合并", "纵向合并", "对角合并", "随机合并"], a: 0, exp: "horizontal stack。"},
+  {q: "vstack 实现的是？", options: ["纵向合并", "横向合并", "对角合并", "随机合并"], a: 0, exp: "vertical stack。"},
+  {q: "reshape 中参数 -1 表示？", options: ["自动推断该维大小", "必须为负", "删除该维", "报错"], a: 0, exp: "根据元素总数自动计算。"},
+  {q: "np.random.seed() 的作用是？", options: ["固定随机种子", "生成随机数", "清空缓存", "排序"], a: 0, exp: "使结果可复现。"},
+  {q: "比较运算返回的是？", options: ["布尔数组", "原数组", "整数数组", "浮点数组"], a: 0, exp: "用于布尔索引。"},
+  {q: "广播机制允许？", options: ["不同形状数组运算", "必须形状完全相同", "只能标量", "报错"], a: 0, exp: "按规则自动扩展。"},
+  {q: "np.save 保存的文件格式是？", options: [".npy", ".txt", ".csv", ".pkl"], a: 0, exp: "NumPy 二进制格式。"},
+  {q: "argsort 返回的是？", options: ["排序后的索引", "排序后的值", "原数组", "布尔数组"], a: 0, exp: "可用于间接排序。"},
+  {q: "np.unique 的主要作用是？", options: ["去重", "排序", "求和", "平均"], a: 0, exp: "返回唯一值。"},
+  {q: "axis=0 表示？", options: ["沿列方向（纵向）", "沿行方向（横向）", "全部元素", "无方向"], a: 0, exp: "对列进行操作。"},
+  {q: "Pandas 标准导入方式是？", options: ["import pandas as pd", "import pandas as np", "import pd as pandas", "from pandas import all"], a: 0, exp: "约定俗成。"},
+  {q: "Series 是几维数据结构？", options: ["一维", "二维", "三维", "零维"], a: 0, exp: "带标签的一维数组。"},
+  {q: "DataFrame 是几维数据结构？", options: ["二维", "一维", "三维", "四维"], a: 0, exp: "表格型数据。"},
+  {q: "用字典创建 Series 时，索引默认是？", options: ["字典的键", "0开始的整数", "随机", "无索引"], a: 0, exp: "键成为索引标签。"},
+  {q: "不同索引的 Series 相加会出现？", options: ["NaN", "0", "报错", "忽略不匹配"], a: 0, exp: "自动对齐，缺失为NaN。"},
+  {q: "DataFrame 的 columns 属性是？", options: ["列名索引", "行索引", "数据值", "形状"], a: 0, exp: "列标签。"},
+  {q: "reindex 的作用是？", options: ["按新索引重新排列", "删除索引", "修改数据", "排序"], a: 0, exp: "可配合 fill_value 或 method。"},
+  {q: "set_index 的作用是？", options: ["将某列设为索引", "重置索引", "删除列", "排序"], a: 0, exp: "列转行索引。"},
+  {q: "loc 是基于什么的索引？", options: ["标签", "整数位置", "布尔值", "随机"], a: 0, exp: "label-based indexing。"},
+  {q: "iloc 是基于什么的索引？", options: ["整数位置", "标签", "布尔值", "列名"], a: 0, exp: "integer-location based。"},
+  {q: "drop 默认删除的是？", options: ["行", "列", "全部", "报错"], a: 0, exp: "axis=0 为行。"},
+  {q: "map 主要用于？", options: ["Series 的元素级操作", "DataFrame 行列", "全局函数", "排序"], a: 0, exp: "对每个元素应用函数。"},
+  {q: "apply 可以通过 axis 作用于？", options: ["行或列", "仅单个元素", "仅整表", "仅索引"], a: 0, exp: "灵活的行列应用。"},
+  {q: "sort_values 的 by 参数指定？", options: ["排序的列", "升序降序", "索引", "函数"], a: 0, exp: "按哪一列排序。"},
+  {q: "groupby 的核心作用是？", options: ["分组", "合并", "透视", "清洗"], a: 0, exp: "分组聚合的基础。"},
+  {q: "agg 方法可以？", options: ["对不同列应用不同函数", "仅求均值", "仅求和", "删除分组"], a: 0, exp: "灵活聚合。"},
+  {q: "pivot_table 默认的聚合函数是？", options: ["mean", "sum", "count", "max"], a: 0, exp: "默认计算平均值。"},
+  {q: "crosstab 主要用于计算？", options: ["分组频率", "求和", "均值", "最大值"], a: 0, exp: "交叉表。"},
+  {q: "DataFrame.plot() 默认绘制？", options: ["折线图", "柱状图", "饼图", "散点图"], a: 0, exp: "line plot。"},
+  {q: "kind='bar' 绘制的是？", options: ["柱状图", "折线图", "饼图", "直方图"], a: 0, exp: "垂直柱状图。"},
+  {q: "read_csv 的默认分隔符是？", options: [",", "\\t", ";", "|"], a: 0, exp: "逗号分隔。"},
+  {q: "read_table 的默认分隔符是？", options: ["\\t", ",", ";", "|"], a: 0, exp: "制表符。"},
+  {q: "merge 默认的连接方式是？", options: ["inner", "outer", "left", "right"], a: 0, exp: "内连接，取交集。"},
+  {q: "concat 默认的堆叠方向是？", options: ["纵向（axis=0）", "横向（axis=1）", "对角", "随机"], a: 0, exp: "按行堆叠。"},
+  {q: "isnull() 用于检测？", options: ["缺失值", "重复值", "异常值", "数据类型"], a: 0, exp: "返回布尔掩码。"},
+  {q: "dropna 默认删除？", options: ["含有缺失值的行", "含有缺失值的列", "全部缺失", "无缺失"], a: 0, exp: "axis=0。"},
+  {q: "fillna(method='ffill') 表示？", options: ["前向填充", "后向填充", "均值填充", "零填充"], a: 0, exp: "用前面的值填充。"},
+  {q: "drop_duplicates 默认保留？", options: ["第一次出现的记录", "最后一次", "全部删除", "随机保留"], a: 0, exp: "keep='first'。"},
+  {q: "3σ 法则主要用于检测？", options: ["异常值", "缺失值", "重复值", "类型错误"], a: 0, exp: "超出均值±3倍标准差。"},
+  {q: "离差标准化（Min-Max）将数据映射到？", options: ["[0, 1]", "[-1, 1]", "均值为0", "任意范围"], a: 0, exp: "(x-min)/(max-min)。"},
+  {q: "标准差标准化后数据的均值约为？", options: ["0", "1", "原均值", "中位数"], a: 0, exp: "Z-score 标准化。"},
+  {q: "get_dummies 的作用是？", options: ["哑变量（独热）编码", "标准化", "离散化", "去重"], a: 0, exp: "类别特征转为0/1列。"},
+  {q: "pd.cut 主要用于？", options: ["等宽离散化", "等频离散化", "标准化", "去重"], a: 0, exp: "按区间切分。"},
+  {q: "to_csv 的 index 参数默认值是？", options: ["True", "False", "None", "0"], a: 0, exp: "会把索引写出去。"},
+  {q: "combine_first 的作用是？", options: ["用另一个对象填充缺失值", "去重合并", "排序", "分组"], a: 0, exp: "优先保留调用者的非空值。"},
+  {q: "how='outer' 表示？", options: ["外连接（并集）", "内连接", "左连接", "右连接"], a: 0, exp: "保留双方所有记录。"},
+  {q: "sample(frac=0.3) 表示？", options: ["随机抽取30%的行", "抽取前30%", "抽取后30%", "固定30行"], a: 0, exp: "按比例随机抽样。"},
+  {q: "head() 默认返回？", options: ["前5行", "后5行", "全部", "随机5行"], a: 0, exp: "可传入数字改变。"},
+  {q: "value_counts 主要用于？", options: ["频数统计", "求和", "求平均", "排序"], a: 0, exp: "各类别出现次数。"},
+  {q: "describe 主要针对？", options: ["数值型列", "所有列", "字符串列", "布尔列"], a: 0, exp: "描述性统计。"},
+  {q: "as_index=False 在 groupby 中会？", options: ["分组键不作为索引", "删除分组键", "报错", "强制排序"], a: 0, exp: "分组键保留为普通列。"},
+  {q: "transform 的特点是？", options: ["返回与原数据相同形状的结果", "聚合后行数减少", "仅支持求和", "删除数据"], a: 0, exp: "结果可直接赋值回原表。"},
+  {q: "np.eye(n) 创建的是？", options: ["单位矩阵", "对角矩阵", "全1矩阵", "随机矩阵"], a: 0, exp: "对角线为1，其余为0。"},
+  {q: "np.diag 创建的是？", options: ["对角矩阵", "单位矩阵", "全0矩阵", "上三角矩阵"], a: 0, exp: "指定对角线元素。"},
+  {q: "tile 函数的作用是？", options: ["整体重复数组", "元素级重复", "去重", "排序"], a: 0, exp: "按指定次数重复整个数组。"},
+  {q: "swapaxes(0, 1) 相当于？", options: ["转置", "复制", "扁平化", "排序"], a: 0, exp: "交换两个轴。"},
+  {q: "any() 对应的逻辑是？", options: ["或（至少一个为真）", "与（全部为真）", "非", "异或"], a: 0, exp: "np.any。"},
+  {q: "all() 对应的逻辑是？", options: ["与（全部为真）", "或", "非", "异或"], a: 0, exp: "np.all。"},
+  {q: "fillna 可以使用字典吗？", options: ["可以，对不同列填不同值", "不可以", "仅能填均值", "仅能填0"], a: 0, exp: "非常灵活。"},
+  {q: "dropna 的 thresh 参数表示？", options: ["至少保留多少个非空值", "删除的阈值", "填充数量", "去重列"], a: 0, exp: "非空数量要求。"},
+  {q: "箱线图主要用于观察？", options: ["数据分布与异常值", "时间趋势", "占比", "相关性"], a: 0, exp: "五数概括。"},
+  {q: "kind='kde' 绘制的是？", options: ["核密度估计图", "直方图", "柱状图", "散点图"], a: 0, exp: "平滑的密度曲线。"},
+  {q: "query 方法的特点是？", options: ["用字符串表达式筛选", "仅支持布尔", "仅支持loc", "速度最慢"], a: 0, exp: "类似 SQL 的 where。"},
+  {q: "reset_index 的作用是？", options: ["将索引变为普通列", "设置新索引", "删除所有索引", "排序"], a: 0, exp: "与 set_index 相反。"},
+  {q: "read_excel 的 sheet_name 默认是？", options: ["第一个工作表", "所有工作表", "最后一个", "报错"], a: 0, exp: "默认读取 sheet 0。"},
+  {q: "suffixes 参数在 merge 中用于？", options: ["处理重复列名", "指定连接键", "排序", "填充缺失"], a: 0, exp: "给冲突列加后缀。"},
+  {q: "how='left' 会保留？", options: ["左表的全部记录", "右表的全部记录", "两表交集", "两表并集"], a: 0, exp: "左连接。"},
+  {q: "inplace=True 表示？", options: ["直接修改原对象", "返回新对象", "报错", "复制一份"], a: 0, exp: "原地操作，不返回新对象。"},
+  {q: "np.load 用于读取？", options: [".npy 文件", ".csv 文件", ".txt 文件", ".xlsx 文件"], a: 0, exp: "与 np.save 配对。"},
+  {q: "ravel 和 flatten 的区别是？", options: ["ravel 可能返回视图，flatten 总是副本", "完全相同", "ravel 更慢", "flatten 不能用"], a: 0, exp: "内存行为不同。"},
+  {q: "布尔索引的结果是？", options: ["满足条件的元素组成的新数组", "原数组", "索引位置", "布尔值"], a: 0, exp: "过滤功能。"},
+  {q: "DataFrame 的 values 属性返回？", options: ["底层的 NumPy 数组", "列表", "字典", "Series"], a: 0, exp: "可直接用于 NumPy 运算。"},
+  {q: "T 属性表示？", options: ["转置", "复制", "排序", "去重"], a: 0, exp: "transpose。"},
+  {q: "info() 方法主要显示？", options: ["数据类型、非空数量等概览", "描述统计", "前几行数据", "内存地址"], a: 0, exp: "快速了解数据框。"},
+  {q: "memory_usage 用于？", options: ["查看内存占用", "计算运行时间", "统计缺失", "排序"], a: 0, exp: "优化时很有用。"},
+  {q: "astype 用于？", options: ["类型转换", "重命名", "排序", "去重"], a: 0, exp: "如 astype(float)。"},
+  {q: "between 方法用于？", options: ["判断是否在某个区间内", "精确匹配", "排序", "去重"], a: 0, exp: "闭区间判断。"},
+  {q: "isin 方法用于？", options: ["判断元素是否在给定列表中", "区间判断", "排序", "填充"], a: 0, exp: "成员测试。"},
+  {q: "nlargest 用于？", options: ["取出最大的 n 个值", "最小的 n 个", "全部排序", "去重"], a: 0, exp: "高效取 top n。"},
+  {q: "clip 方法用于？", options: ["将数值限制在指定范围内", "排序", "去重", "填充"], a: 0, exp: "上下界截断。"},
+  {q: "pct_change 计算的是？", options: ["百分比变化率", "绝对差分", "累计和", "排名"], a: 0, exp: "环比增长率。"},
+  {q: "cumsum 计算的是？", options: ["累计和", "差分", "百分比变化", "移动平均"], a: 0, exp: "cumulative sum。"},
+  {q: "shift 的作用是？", options: ["数据平移（滞后/超前）", "排序", "去重", "填充"], a: 0, exp: "常用于时间序列。"},
+  {q: "rolling 用于？", options: ["滑动窗口计算", "分组聚合", "透视", "合并"], a: 0, exp: "如移动平均。"},
+  {q: "resample 主要用于？", options: ["时间序列重采样", "普通数据分组", "数据清洗", "可视化"], a: 0, exp: "改变时间频率。"},
+  {q: "to_datetime 的作用是？", options: ["将字符串等转换为日期时间", "数值转换", "分类转换", "去重"], a: 0, exp: "时间解析。"},
+  {q: "dt 访问器可以提取？", options: ["年、月、日等日期组件", "仅数值", "仅字符串", "仅索引"], a: 0, exp: "如 .dt.year。"},
+  {q: "category 数据类型的主要优点是？", options: ["节省内存、提高分组效率", "计算更快", "精度更高", "支持更多运算"], a: 0, exp: "对重复字符串优化。"},
+  {q: "stack 的作用是？", options: ["将列转为行（宽变长）", "将行转为列", "合并表", "分割表"], a: 0, exp: "与 unstack 相反。"},
+  {q: "melt 的作用是？", options: ["宽表变长表", "长表变宽表", "数据合并", "数据透视"], a: 0, exp: "逆透视操作。"},
+  {q: "join 方法默认是？", options: ["左连接", "内连接", "外连接", "右连接"], a: 0, exp: "基于索引的连接。"},
+  {q: "append 方法现在推荐用什么替代？", options: ["pd.concat", "merge", "join", "combine_first"], a: 0, exp: "append 已被标记为弃用。"}
+];
+
+// 平衡正确答案分布 + 打乱选项
+function prepareQuestions(list) {
+  const n = list.length;
+  const targets = [];
+  for (let i = 0; i < n; i++) targets.push(i % 4);
+  // Fisher-Yates shuffle targets
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [targets[i], targets[j]] = [targets[j], targets[i]];
+  }
+  return list.map((q, idx) => {
+    const opts = q.options.slice();
+    const correctText = opts[q.a];
+    const targetPos = targets[idx];
+    // 把正确答案移到 targetPos
+    const others = opts.filter((_, i) => i !== q.a);
+    const newOpts = [];
+    let oi = 0;
+    for (let p = 0; p < 4; p++) {
+      if (p === targetPos) newOpts.push(correctText);
+      else newOpts.push(others[oi++]);
+    }
+    return { q: q.q, options: newOpts, a: targetPos, exp: q.exp };
+  });
+}
+
+let questions = [];
+let current = 0;
+let answers = [];
+let answered = [];
+let mode = "seq"; // seq or rand
+let order = [];
+
+function saveProgress() {
+  const data = { current, answers, answered, mode, order, questions };
+  localStorage.setItem("quiz_progress_v2", JSON.stringify(data));
+}
+
+function loadProgress() {
+  const raw = localStorage.getItem("quiz_progress_v2");
+  if (!raw) return false;
+  try {
+    const data = JSON.parse(raw);
+    current = data.current || 0;
+    answers = data.answers || [];
+    answered = data.answered || [];
+    mode = data.mode || "seq";
+    order = data.order || [];
+    questions = data.questions || [];
+    return questions.length > 0;
+  } catch (e) { return false; }
+}
+
+function startQuiz(selectedMode) {
+  mode = selectedMode;
+  const base = prepareQuestions(originalQuestions);
+  if (mode === "rand") {
+    order = base.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    questions = order.map(i => base[i]);
+  } else {
+    order = base.map((_, i) => i);
+    questions = base;
+  }
+  current = 0;
+  answers = new Array(questions.length).fill(-1);
+  answered = new Array(questions.length).fill(false);
+  saveProgress();
+  renderQuiz();
+}
+
+function renderStart() {
+  const hasProgress = loadProgress();
+  let html = `<div class="start-screen">
+    <h2 style="color:#0a1929;">选择刷题模式</h2>
+    <p style="color:#5a6a7a;">选项已随机打乱，正确答案在 A/B/C/D 中均匀分布</p>
+    <button onclick="startQuiz('seq')">顺序刷题</button>
+    <button onclick="startQuiz('rand')">乱序刷题</button>`;
+  if (hasProgress) {
+    html += `<br><button onclick="continueQuiz()" style="background:#2ecc71;">继续上次进度</button>`;
+    html += `<br><button onclick="clearProgress()" style="background:#e74c3c; margin-top:8px;">清除进度</button>`;
+  }
+  html += `</div>`;
+  document.getElementById("app").innerHTML = html;
+}
+
+function continueQuiz() {
+  if (loadProgress()) renderQuiz();
+  else renderStart();
+}
+
+function clearProgress() {
+  localStorage.removeItem("quiz_progress_v2");
+  renderStart();
+}
+
+function renderQuiz() {
+  const modeText = mode === "rand" ? "乱序模式" : "顺序模式";
+  document.getElementById("app").innerHTML = `
+    <div class="mode-badge">${modeText}</div>
+    <div class="progress" id="progress">第 ${current + 1} / ${questions.length} 题</div>
+    <div id="quiz-area"></div>
+    <div class="nav-buttons">
+      <button id="prevBtn" onclick="prevQuestion()">上一题</button>
+      <button id="nextBtn" onclick="nextQuestion()">下一题</button>
+    </div>
+    <div id="submit-area" style="text-align:center; margin-top:18px; display:none;">
+      <button onclick="submitQuiz()" style="width:100%; padding:16px; font-size:17px;">查看成绩与解析</button>
+    </div>
+    <div id="result-area" style="display:none;"></div>
+    <div style="text-align:center; margin-top:16px;">
+      <button onclick="renderStart()" style="background:#5a6a7a; max-width:200px;">返回首页</button>
+    </div>
+  `;
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = questions[current];
+  document.getElementById("progress").innerText = `第 ${current + 1} / ${questions.length} 题`;
+  let html = `<div class="question"><h3>${current + 1}. ${q.q}</h3><div class="options">`;
+  q.options.forEach((opt, i) => {
+    html += `<label id="opt${i}" onclick="selectAnswer(${i})">${String.fromCharCode(65+i)}. ${opt}</label>`;
+  });
+  html += `</div><div class="explanation" id="exp">解析：${q.exp}</div></div>`;
+  document.getElementById("quiz-area").innerHTML = html;
+  if (answered[current]) {
+    highlightAnswer(answers[current]);
+    document.getElementById("exp").classList.add("show");
+  }
+  document.getElementById("prevBtn").disabled = (current === 0);
+  document.getElementById("nextBtn").style.display = (current === questions.length - 1) ? "none" : "inline-block";
+  document.getElementById("submit-area").style.display = (current === questions.length - 1) ? "block" : "none";
+  saveProgress();
+}
+
+function selectAnswer(idx) {
+  if (answered[current]) return;
+  answers[current] = idx;
+  answered[current] = true;
+  highlightAnswer(idx);
+  document.getElementById("exp").classList.add("show");
+  saveProgress();
+  const isCorrect = (idx === questions[current].a);
+  if (isCorrect && current < questions.length - 1) {
+    setTimeout(() => { current++; showQuestion(); }, 900);
+  }
+}
+
+function highlightAnswer(selected) {
+  const correct = questions[current].a;
+  for (let i = 0; i < questions[current].options.length; i++) {
+    const el = document.getElementById("opt" + i);
+    if (!el) continue;
+    el.onclick = null;
+    if (i === correct) el.classList.add("correct");
+    else if (i === selected && selected !== correct) el.classList.add("wrong");
+  }
+}
+
+function nextQuestion() {
+  if (current < questions.length - 1) { current++; showQuestion(); }
+}
+function prevQuestion() {
+  if (current > 0) { current--; showQuestion(); }
+}
+
+function submitQuiz() {
+  let score = 0;
+  let wrongList = [];
+  let review = "";
+  questions.forEach((q, i) => {
+    const ua = answers[i];
+    const correct = (ua === q.a);
+    if (correct) score++;
+    else wrongList.push(i);
+    const userText = ua >= 0 ? String.fromCharCode(65+ua) + ". " + q.options[ua] : "未作答";
+    const mark = correct ? '<span class="correct-text">✓ 正确</span>' : '<span class="wrong-text">✗ 错误</span>';
+    review += `<div class="question">
+      <h3>${i+1}. ${q.q}</h3>
+      <p>你的答案：${userText} ${mark}</p>
+      <p>正确答案：${String.fromCharCode(65+q.a)}. ${q.options[q.a]}</p>
+      <div class="explanation show">解析：${q.exp}</div>
+    </div>`;
+  });
+  let wrongSummary = "";
+  if (wrongList.length > 0) {
+    wrongSummary = `<h3 style="color:#e74c3c; margin-top:24px;">错题汇总（共 ${wrongList.length} 题）</h3>`;
+    wrongList.forEach(idx => {
+      const q = questions[idx];
+      wrongSummary += `<div class="question" style="border-left:4px solid #e74c3c; padding-left:12px;">
+        <strong>${idx+1}. ${q.q}</strong><br>
+        正确答案：${String.fromCharCode(65+q.a)}. ${q.options[q.a]}<br>
+        <span style="color:#5a6a7a;">${q.exp}</span>
+      </div>`;
+    });
+  } else {
+    wrongSummary = `<h3 style="color:#2ecc71;">全部正确，太棒了！</h3>`;
+  }
+  document.getElementById("result-area").innerHTML =
+    `<div class="result">最终得分：${score} / ${questions.length}</div>` +
+    wrongSummary + `<hr>` + review +
+    `<div style="text-align:center; margin:20px 0;"><button onclick="renderStart()">返回首页</button></div>`;
+  document.getElementById("result-area").style.display = "block";
+  document.getElementById("quiz-area").style.display = "none";
+  document.querySelector(".nav-buttons").style.display = "none";
+  document.getElementById("submit-area").style.display = "none";
+  document.getElementById("progress").style.display = "none";
+  // 完成后清除进度
+  localStorage.removeItem("quiz_progress_v2");
+}
+
+// 初始化
+renderStart();
+</script>
+</body>
+</html>
